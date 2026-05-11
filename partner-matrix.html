@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relay - Partner Prioritization Matrix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #1a1a18; --ink-2: #4a4a46; --ink-3: #8a8a84; --ink-4: #c4c4be;
+    --paper: #f7f6f2; --paper-2: #eeede8; --paper-3: #e4e3dc;
+    --accent: #1a6e4a; --accent-light: #e2f0ea;
+    --accent-2: #1a4e8a; --accent-2-light: #e2ecf6;
+    --warn: #8a5a1a; --warn-light: #f6eee2;
+    --border: rgba(26,26,24,0.1); --border-2: rgba(26,26,24,0.18);
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+  header { padding: 40px 48px 28px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .header-left h1 { font-family: 'Instrument Serif', serif; font-size: 28px; font-weight: 400; letter-spacing: -0.3px; line-height: 1.1; margin-bottom: 4px; }
+  .header-left h1 em { font-style: italic; color: var(--accent); }
+  .header-left p { font-size: 13px; color: var(--ink-3); font-weight: 300; }
+  .header-right { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .filter-btn { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 400; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border-2); background: transparent; color: var(--ink-2); cursor: pointer; transition: all 0.15s; letter-spacing: 0.01em; }
+  .filter-btn:hover { background: var(--paper-2); }
+  .filter-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .main { padding: 0 48px 48px; }
+  .tier-section { margin-top: 36px; }
+  .tier-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .tier-pill { font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 3px; letter-spacing: 0.05em; }
+  .tier-1 .tier-pill { background: var(--accent-light); color: var(--accent); }
+  .tier-2 .tier-pill { background: var(--accent-2-light); color: var(--accent-2); }
+  .tier-3 .tier-pill { background: var(--paper-3); color: var(--ink-3); }
+  .tier-heading span { font-size: 13px; color: var(--ink-3); font-weight: 300; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-3); padding: 8px 12px; text-align: left; cursor: pointer; user-select: none; white-space: nowrap; background: var(--paper-2); border-bottom: 1px solid var(--border); }
+  thead th:first-child { border-radius: 6px 0 0 6px; }
+  thead th:last-child { border-radius: 0 6px 6px 0; }
+  thead th:hover { color: var(--ink); }
+  .sort-ind { opacity: 0.4; margin-left: 3px; font-size: 9px; }
+  thead th.sorted .sort-ind { opacity: 1; color: var(--ink); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:hover { background: var(--paper-2); }
+  tbody tr:last-child { border-bottom: none; }
+  td { padding: 12px 12px; vertical-align: middle; }
+  .partner-name { font-weight: 500; font-size: 13px; white-space: nowrap; }
+  .vertical-tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 3px; white-space: nowrap; font-weight: 400; margin-top: 2px; }
+  .v-home { background: var(--accent-light); color: var(--accent); }
+  .v-rei { background: var(--accent-2-light); color: var(--accent-2); }
+  .v-ecom { background: var(--warn-light); color: var(--warn); }
+  .v-agency { background: var(--paper-3); color: var(--ink-2); }
+  .score-cell { white-space: nowrap; min-width: 80px; }
+  .bar-wrap { display: flex; align-items: center; gap: 6px; }
+  .bar-track { flex: 1; height: 4px; background: var(--paper-3); border-radius: 2px; overflow: hidden; min-width: 40px; }
+  .bar-fill { height: 100%; border-radius: 2px; }
+  .bar-num { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink-3); min-width: 14px; text-align: right; }
+  .total-num { font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500; }
+  .total-denom { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink-4); }
+  .t1-total { color: var(--accent); }
+  .t2-total { color: var(--accent-2); }
+  .t3-total { color: var(--ink-3); }
+  .rationale-cell { font-size: 12px; color: var(--ink-3); font-weight: 300; max-width: 260px; line-height: 1.4; }
+  .legend { display: flex; gap: 20px; flex-wrap: wrap; padding: 20px 48px; border-top: 1px solid var(--border); margin-top: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); }
+  .legend-bar { width: 24px; height: 4px; border-radius: 2px; }
+  .note { font-size: 11px; color: var(--ink-4); margin-left: auto; font-weight: 300; }
+  @media (max-width: 700px) {
+    header, .main, .legend { padding-left: 20px; padding-right: 20px; }
+    header { flex-direction: column; align-items: flex-start; }
+    .score-cell { min-width: 60px; }
+    .rationale-cell { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>Partner <em>prioritization</em> matrix</h1>
+    <p>Relay &mdash; scored by Claude API &mdash; generated May 11, 2026</p>
+  </div>
+  <div class="header-right" id="filters">
+    <button class="filter-btn active" data-v="all">All verticals</button>
+    <button class="filter-btn" data-v="Home Services">Home services</button>
+    <button class="filter-btn" data-v="Real Estate Investing">Real estate</button>
+    <button class="filter-btn" data-v="Ecommerce">Ecommerce</button>
+    <button class="filter-btn" data-v="Marketing Agencies">Agencies</button>
+  </div>
+</header>
+
+<div class="main" id="main"></div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-bar" style="background:#1a6e4a"></div>ICP overlap</div>
+  <div class="legend-item"><div class="legend-bar" style="background:#1a4e8a"></div>Intent</div>
+  <div class="legend-item"><div class="legend-bar" style="background:#8a5a1a"></div>Reach</div>
+  <div class="legend-item"><div class="legend-bar" style="background:#6a3a8a"></div>Activation ease</div>
+  <div class="legend-item"><div class="legend-bar" style="background:#2a7a7a"></div>Strategic fit</div>
+  <span class="note">Each dimension scored 1-5 &middot; ICP overlap, intent, and strategic fit scored by Claude API &middot; QBO, Xero, Gusto already integrated</span>
+</div>
+
+<script>
+const partners = [
+  {name:"Jobber",vertical:"Home Services",icp:5,intent:5,reach:4,ease:4,fit:4,icp_rationale:"Jobber's core users are small home service contractor businesses (plumbing, HVAC, landscaping, cleaning) \u2014 owner-operators who run crews, manage payroll, and need cash flow visibility, making them nearly identical to Relay's ideal customer in one of its four target verticals.",intent_rationale:"Jobber sits directly at the moment of getting paid by customers and managing job-related costs, creating natural triggers for banking decisions around incoming revenue, supplier payments, and payroll funding.",fit_rationale:"A Relay integration could close the loop between Jobber-collected payments and business bank accounts with real-time cash flow visibility, though the partnership's stickiness depends on whether a deeper bank feed or payment reconciliation integration is built rather than a simple referral link."},
+  {name:"Housecall Pro",vertical:"Home Services",icp:5,intent:5,reach:4,ease:3,fit:4,icp_rationale:"Housecall Pro targets small home service businesses with 1\u201320 employees \u2014 precisely Relay's home services vertical, populated by owner-operators who run payroll and need cash flow visibility.",intent_rationale:"Housecall Pro sits at the core of getting paid (invoicing, online payments) and managing job costs, creating direct, recurring moments where banking and cash flow decisions naturally occur.",fit_rationale:"A Relay integration could close the loop between job revenue hitting an invoice and landing in a segmented bank account, making cash flow visibility tangible and sticky, though Housecall Pro's existing payment processing partnerships could limit exclusivity."},
+  {name:"Stessa",vertical:"Real Estate Investing",icp:4,intent:4,reach:4,ease:4,fit:4,icp_rationale:"Stessa's independent landlords with 1-20 properties align well with Relay's real estate investing vertical and owner-operator profile, though many smaller landlords may lack W2 payroll and the multi-account complexity Relay targets.",intent_rationale:"Stessa sits directly at the moment of rental income collection and expense tracking, creating natural triggers for banking decisions around cash flow visibility and account management.",fit_rationale:"A Relay bank feed integration would meaningfully deepen Stessa's automated bookkeeping by providing real-time transaction data, and Relay's multi-account structure maps naturally to landlords segregating funds by property."},
+  {name:"Buildium",vertical:"Real Estate Investing",icp:4,intent:4,reach:4,ease:4,fit:4,icp_rationale:"Buildium's core users \u2014 small property management companies and landlords managing multiple units \u2014 align well with Relay's real estate investing vertical and share key traits like multi-account cash flow needs, contractor payments, and bookkeeper relationships, though individual landlords may be too small to fit Relay's profile.",intent_rationale:"Buildium sits directly at high-frequency banking moments \u2014 collecting rent, paying vendors and contractors, managing security deposits, and reconciling property-level accounts \u2014 making banking decisions a natural and recurring part of the user workflow.",fit_rationale:"A Relay integration would feel native here, enabling property managers to sync rent collections and expense transactions directly into Relay's multi-account structure and then into QuickBooks Online or Xero, creating a sticky, hard-to-replicate workflow around property-level cash flow visibility."},
+  {name:"Shopify",vertical:"Ecommerce",icp:4,intent:5,reach:5,ease:2,fit:3,icp_rationale:"Shopify merchants are predominantly small business owner-operators managing inventory, payroll, and cash flow \u2014 one of Relay's four target verticals is ecommerce \u2014 though the merchant base skews heavily toward solo/micro sellers who may not yet have W2 employees or complex multi-account needs.",intent_rationale:"Shopify sits directly at the moment of revenue collection, supplier payments, and cash flow management, making banking decisions a natural and recurring part of the merchant experience on the platform.",fit_rationale:"While a Relay integration could offer real-time bank feed sync and spend visibility for ecommerce cash flow, Shopify already has its own financial products (Shopify Balance, Shopify Capital) that compete directly, making a sticky, defensible partnership difficult to establish."},
+  {name:"ServiceTitan",vertical:"Home Services",icp:3,intent:4,reach:5,ease:2,fit:3,icp_rationale:"ServiceTitan serves home service companies, one of Relay's four target verticals, but skews toward mid-market and larger SMBs rather than the owner-operator small businesses that are Relay's sweet spot.",intent_rationale:"ServiceTitan touches payroll integrations, job costing, and financial reporting \u2014 moments where cash flow visibility and spend control decisions naturally arise \u2014 making banking adjacency strong even if not its core function.",fit_rationale:"A Relay integration could add value through bank feed sync and real-time cash flow visibility alongside ServiceTitan's financial reporting, but the enterprise-leaning customer base and ServiceTitan's existing fintech partnerships reduce how sticky or differentiated the integration would feel."},
+  {name:"ShipStation",vertical:"Ecommerce",icp:4,intent:4,reach:3,ease:3,fit:3,icp_rationale:"ShipStation's core users are small-to-mid ecommerce owner-operators \u2014 one of Relay's four target verticals \u2014 who are actively managing cash flow, supplier payments, and likely have payroll, though the platform also serves solo sellers without employees who fall outside Relay's ideal profile.",intent_rationale:"Shipping volume directly drives cash outflows (carrier fees, supplier payments) and inflows (order revenue), placing ShipStation users at a recurring moment of financial decision-making even though the platform itself doesn't process payments.",fit_rationale:"A Relay partnership is plausible \u2014 ecommerce sellers need real-time cash visibility to manage fulfillment costs and multi-channel revenue \u2014 but without a native bank feed or payment trigger in ShipStation, the integration would feel more like a co-marketing arrangement than a deeply sticky product connection."},
+  {name:"GoHighLevel",vertical:"Marketing Agencies",icp:4,intent:2,reach:4,ease:4,fit:3,icp_rationale:"GoHighLevel serves marketing agencies almost exclusively, which is one of Relay's four target verticals, and agency owners are typically owner-operators managing payroll, contractors, and multi-client cash flows.",intent_rationale:"GoHighLevel is focused on CRM, marketing automation, and client management rather than financial workflows, so banking or cash flow decisions are rarely surfaced within the platform.",fit_rationale:"A Relay referral partnership is plausible given the shared agency audience, but GoHighLevel's product has no natural integration point for bank feeds or payment triggers, making the connection feel more like a co-marketing arrangement than a deeply sticky product integration."},
+  {name:"HubSpot",vertical:"Marketing Agencies",icp:3,intent:2,reach:5,ease:2,fit:2,icp_rationale:"HubSpot has a large SMB user base that overlaps with Relay's owner-operator profile, but its free and starter tier users skew toward early-stage businesses that may not yet have payroll, multiple accounts, or a bookkeeper \u2014 the signals that define Relay's ideal customer.",intent_rationale:"HubSpot operates at the revenue and pipeline stage of the business \u2014 tracking deals and contacts \u2014 but does not touch the moment money moves, payroll runs, or cash flow decisions are made, making banking triggers rare and indirect.",fit_rationale:"A Relay integration would feel bolted-on rather than natural, as HubSpot has no bank feed, payment, or cash flow surface where Relay's multi-account visibility or spend controls would deepen the core product experience."},
+  {name:"Klaviyo",vertical:"Ecommerce",icp:3,intent:2,reach:4,ease:3,fit:2,icp_rationale:"Klaviyo serves DTC ecommerce brands, which aligns with one of Relay's four target verticals, but their user base skews toward marketers rather than owner-operators focused on cash flow and payroll management.",intent_rationale:"Klaviyo drives revenue through campaigns and automations, which indirectly affects cash flow, but the platform itself has no direct touchpoint with banking decisions, payroll, or supplier payments.",fit_rationale:"There is no natural integration surface between email/SMS marketing automation and business banking, making any Relay partnership feel bolted-on rather than embedded in a meaningful workflow."}
+];
+
+partners.forEach(p => {
+  p.total = p.icp + p.intent + p.reach + p.ease + p.fit;
+  p.tier = p.total >= 22 ? 1 : p.total >= 17 ? 2 : 3;
+});
+
+const vClass = {
+  "Home Services":"v-home",
+  "Real Estate Investing":"v-rei",
+  "Ecommerce":"v-ecom",
+  "Marketing Agencies":"v-agency"
+};
+const vShort = {
+  "Home Services":"Home services",
+  "Real Estate Investing":"Real estate",
+  "Ecommerce":"Ecommerce",
+  "Marketing Agencies":"Agency"
+};
+const barColors = {icp:"#1a6e4a",intent:"#1a4e8a",reach:"#8a5a1a",ease:"#6a3a8a",fit:"#2a7a7a"};
+const tierLabels = {1:"Tier 1 - start here",2:"Tier 2 - next wave",3:"Tier 3 - longer term"};
+const tierDesc = {
+  1:"High ICP overlap, clear banking intent, achievable deal",
+  2:"Strong fit but longer timeline or lower tractability",
+  3:"Worth monitoring; ecosystem or fit gaps"
+};
+
+let currentFilter = "all";
+let sortCol = "total";
+let sortAsc = false;
+
+function bar(val, col) {
+  return '<div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:' + (val*20) + '%;background:' + barColors[col] + '"></div></div><span class="bar-num">' + val + '</span></div>';
+}
+
+function render() {
+  let data = currentFilter === "all" ? [...partners] : partners.filter(p => p.vertical === currentFilter);
+  data.sort((a,b) => {
+    let av = a[sortCol], bv = b[sortCol];
+    if (typeof av === 'string') return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+    return sortAsc ? av - bv : bv - av;
+  });
+
+  const tiers = [1,2,3].filter(t => data.some(p => p.tier === t));
+  const main = document.getElementById('main');
+
+  const cols = [
+    {key:'name',label:'Partner'},
+    {key:'vertical',label:'Vertical'},
+    {key:'icp',label:'ICP overlap'},
+    {key:'intent',label:'Intent'},
+    {key:'reach',label:'Reach'},
+    {key:'ease',label:'Activation'},
+    {key:'fit',label:'Strat. fit'},
+    {key:'total',label:'Total'},
+    {key:'_rat',label:'Why (fit)'},
+  ];
+
+  const thead = '<thead><tr>' + cols.map(c => {
+    if (c.key === '_rat') return '<th>' + c.label + '</th>';
+    const sorted = sortCol === c.key ? 'sorted' : '';
+    const arrow = sortCol === c.key ? (sortAsc ? '&uarr;' : '&darr;') : '&updownarrow;';
+    return '<th data-col="' + c.key + '" class="' + sorted + '">' + c.label + '<span class="sort-ind">' + arrow + '</span></th>';
+  }).join('') + '</tr></thead>';
+
+  let html = '';
+  tiers.forEach(t => {
+    const rows = data.filter(p => p.tier === t);
+    const totalClass = t===1?'t1-total':t===2?'t2-total':'t3-total';
+    html += '<div class="tier-section tier-' + t + '">' +
+      '<div class="tier-heading">' +
+        '<span class="tier-pill">T' + t + '</span>' +
+        '<span>' + tierLabels[t] + '</span>' +
+        '<span style="color:var(--ink-4);font-size:12px;margin-left:4px">- ' + tierDesc[t] + '</span>' +
+      '</div>' +
+      '<table>' + thead + '<tbody>' +
+      rows.map(p =>
+        '<tr>' +
+        '<td><div class="partner-name">' + p.name + '</div></td>' +
+        '<td><span class="vertical-tag ' + (vClass[p.vertical]||'') + '">' + (vShort[p.vertical]||p.vertical) + '</span></td>' +
+        '<td class="score-cell">' + bar(p.icp,'icp') + '</td>' +
+        '<td class="score-cell">' + bar(p.intent,'intent') + '</td>' +
+        '<td class="score-cell">' + bar(p.reach,'reach') + '</td>' +
+        '<td class="score-cell">' + bar(p.ease,'ease') + '</td>' +
+        '<td class="score-cell">' + bar(p.fit,'fit') + '</td>' +
+        '<td><span class="total-num ' + totalClass + '">' + p.total + '</span><span class="total-denom">/25</span></td>' +
+        '<td class="rationale-cell">' + (p.fit_rationale||'') + '</td>' +
+        '</tr>'
+      ).join('') +
+      '</tbody></table></div>';
+  });
+
+  main.innerHTML = html;
+
+  main.querySelectorAll('th[data-col]').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (sortCol === col) { sortAsc = !sortAsc; } else { sortCol = col; sortAsc = false; }
+      render();
+    });
+  });
+}
+
+document.getElementById('filters').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  currentFilter = btn.dataset.v;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

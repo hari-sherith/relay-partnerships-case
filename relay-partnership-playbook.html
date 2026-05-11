@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relay — Partnership Lifecycle Playbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a18;
+    --ink-2: #4a4a46;
+    --ink-3: #8a8a84;
+    --ink-4: #c4c4be;
+    --paper: #f7f6f2;
+    --paper-2: #eeede8;
+    --paper-3: #e4e3dc;
+    --border: rgba(26,26,24,0.1);
+    --border-2: rgba(26,26,24,0.18);
+
+    --p-prospect: #1a6e4a;
+    --p-prospect-bg: #e2f0ea;
+    --p-qualify: #1a4e8a;
+    --p-qualify-bg: #e2ecf6;
+    --p-close: #6a3a8a;
+    --p-close-bg: #ede2f6;
+    --p-launch: #8a3a2a;
+    --p-launch-bg: #f6e6e2;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  header {
+    padding: 40px 48px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .header-left h1 {
+    font-family: 'Instrument Serif', serif;
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: -0.3px;
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+
+  .header-left h1 em {
+    font-style: italic;
+    color: var(--p-prospect);
+  }
+
+  .header-left p {
+    font-size: 13px;
+    color: var(--ink-3);
+    font-weight: 300;
+  }
+
+  .phase-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .phase-tab {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 400;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border-2);
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .phase-tab:hover { background: var(--paper-2); }
+  .phase-tab.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .content {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: calc(100vh - 120px);
+  }
+
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 32px 0;
+    position: sticky;
+    top: 0;
+    height: fit-content;
+  }
+
+  .phase-group { margin-bottom: 8px; }
+
+  .phase-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 24px 4px;
+    color: var(--ink-4);
+  }
+
+  .stage-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 24px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.1s;
+    color: var(--ink-2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .stage-btn:hover { background: var(--paper-2); }
+
+  .stage-btn.active {
+    background: var(--paper-2);
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .stage-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .stage-num-small {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-4);
+    margin-left: auto;
+  }
+
+  .detail-pane {
+    padding: 40px 48px;
+    display: none;
+  }
+
+  .detail-pane.active { display: block; }
+
+  .detail-phase-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 3px;
+    display: inline-block;
+    margin-bottom: 12px;
+  }
+
+  .detail-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 32px;
+    font-weight: 400;
+    line-height: 1.1;
+    margin-bottom: 8px;
+    letter-spacing: -0.3px;
+  }
+
+  .detail-title em { font-style: italic; }
+
+  .owner-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 28px;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+
+  .owner-badge {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 3px;
+    background: var(--paper-3);
+    color: var(--ink-2);
+    font-weight: 400;
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .card {
+    background: var(--paper-2);
+    border-radius: 8px;
+    padding: 16px 18px;
+    border: 1px solid var(--border);
+  }
+
+  .card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-4);
+    margin-bottom: 8px;
+  }
+
+  .card-text {
+    font-size: 13px;
+    color: var(--ink);
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .card-text strong { font-weight: 500; }
+
+  .watchout-card {
+    border-radius: 8px;
+    padding: 16px 18px;
+    border: 1px solid transparent;
+  }
+
+  .watchout-card .card-label { margin-bottom: 6px; }
+
+  .checklist {
+    margin-top: 24px;
+  }
+
+  .checklist-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-4);
+    margin-bottom: 10px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--ink-2);
+    font-weight: 300;
+    line-height: 1.5;
+  }
+
+  .check-item:last-child { border-bottom: none; }
+
+  .check-box {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    border: 1px solid var(--border-2);
+    flex-shrink: 0;
+    margin-top: 1px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    background: transparent;
+  }
+
+  .check-box.checked {
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+
+  .check-box.checked::after {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 5px;
+    border-left: 1.5px solid var(--paper);
+    border-bottom: 1.5px solid var(--paper);
+    transform: rotate(-45deg) translateY(-1px);
+  }
+
+  .check-text.checked-text {
+    text-decoration: line-through;
+    color: var(--ink-4);
+  }
+
+  .nav-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .nav-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 9px 20px;
+    border-radius: 6px;
+    border: 1px solid var(--border-2);
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nav-btn:hover { background: var(--paper-2); color: var(--ink); }
+  .nav-btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .nav-btn.primary:hover { background: var(--ink-2); }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .nav-btn:disabled:hover { background: transparent; color: var(--ink-2); }
+
+  @media (max-width: 700px) {
+    header { padding: 24px 20px 20px; flex-direction: column; align-items: flex-start; }
+    .content { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .detail-pane { padding: 24px 20px; }
+    .cards-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>Partnership <em>lifecycle</em> playbook</h1>
+    <p>Relay — 8 stages from first contact to active deal · Click any stage to expand</p>
+  </div>
+  <div class="phase-tabs" id="phase-tabs">
+    <button class="phase-tab active" data-phase="all">All stages</button>
+    <button class="phase-tab" data-phase="prospect">Prospect</button>
+    <button class="phase-tab" data-phase="qualify">Qualify</button>
+    <button class="phase-tab" data-phase="close">Close</button>
+    <button class="phase-tab" data-phase="launch">Launch</button>
+  </div>
+</header>
+
+<div class="content">
+  <div class="sidebar" id="sidebar"></div>
+  <div id="panes"></div>
+</div>
+
+<script>
+const phases = {
+  prospect: { label: "Prospect", color: "#1a6e4a", bg: "#e2f0ea" },
+  qualify:  { label: "Qualify",  color: "#1a4e8a", bg: "#e2ecf6" },
+  close:    { label: "Close",    color: "#6a3a8a", bg: "#ede2f6" },
+  launch:   { label: "Launch",   color: "#8a3a2a", bg: "#f6e6e2" },
+};
+
+const stages = [
+  {
+    id: 1, phase: "prospect",
+    title: "Find the right", titleEm: "contact",
+    owner: "You", ownerNote: "solo task",
+    goal: "Get a named person — not a generic partnerships inbox. Forms alone get lost.",
+    how: "LinkedIn first (search 'Jobber partnerships'), then their partner program page, then recent press releases (the quoted person is often right). Fill the form AND email the person.",
+    checklist: [
+      "Search LinkedIn for 'partnerships' or 'BD' at target company",
+      "Check company website footer for partner/integration page",
+      "Find a recent press release to identify the spokesperson",
+      "Note whether they have a public partner program with an application form",
+      "Submit the form AND reach out directly to the named contact"
+    ],
+    watchout: "Don't rely on forms alone. A form submitted with no follow-up has a near-zero conversion rate at most mid-size software companies.",
+  },
+  {
+    id: 2, phase: "prospect",
+    title: "First", titleEm: "outreach",
+    owner: "You", ownerNote: "solo task",
+    goal: "Get a reply. Not explain the whole deal — just get a reply.",
+    how: "Four sentences: who you are, why this is relevant to their customers, what you're proposing (a 20-min call), and one clear ask. Lead with what's in it for them.",
+    checklist: [
+      "Draft a 4-sentence email: who you are, why relevant to them, what you want, clear CTA",
+      "Make the first sentence about their customers, not about Relay",
+      "Reference a specific product detail that shows you've done homework",
+      "Send, then calendar a follow-up reminder for day 6",
+      "Send one follow-up if no reply at day 6–7 — two follow-ups is the ceiling"
+    ],
+    watchout: "Low reply rates are normal. A 10–15% response rate on cold BD outreach is good. Don't treat silence as a problem with the partnership — tweak the message and try again.",
+  },
+  {
+    id: 3, phase: "qualify",
+    title: "Discovery", titleEm: "call",
+    owner: "Both sides", ownerNote: "external",
+    goal: "Listen and learn — this is not a pitch. Build the case for mutual value.",
+    how: "Ask: do they have a partner program? What do their customers struggle with financially? What have past integrations looked like? What would make this worth their time? Take notes.",
+    checklist: [
+      "Prepare 5–7 open-ended questions about their customer pain points",
+      "Ask about their existing partner program and what's worked before",
+      "Understand their technical setup — do they have a public API?",
+      "Find out their decision-making process and who else needs to be involved",
+      "Send a follow-up summary email within 24 hours of the call"
+    ],
+    watchout: "Don't oversell Relay on this call. If you pitch before you've listened, you'll miss the angle that actually resonates. The best discovery calls end with the partner half-pitching the partnership back to you.",
+  },
+  {
+    id: 4, phase: "qualify",
+    title: "Internal", titleEm: "alignment",
+    owner: "Relay internal", ownerNote: "internal",
+    goal: "Agree on what type of deal to propose and what Relay can actually commit to.",
+    how: "Write up what you learned and bring a recommendation to your director. Determine deal type (referral, integration, co-marketing), rough economics, and who needs to sign off.",
+    checklist: [
+      "Write a one-page discovery summary for your director",
+      "Recommend a deal type: referral, integration, or co-marketing",
+      "Identify what Relay can offer: referral fees, rev share, technical resources",
+      "Flag which internal teams need to be looped in (product, legal, finance)",
+      "Get a clear go/no-go from your director before moving to proposal"
+    ],
+    watchout: "This stage almost always takes longer than the external conversation. Don't send a proposal before you've aligned internally — a proposal you can't stand behind kills credibility.",
+  },
+  {
+    id: 5, phase: "close",
+    title: "The", titleEm: "proposal",
+    owner: "You", ownerNote: "leads externally",
+    goal: "Agreement on the shape of the deal. Not every detail — just the structure.",
+    how: "One page or short deck: what each side does, how referrals or integrations work technically, the economics, and how you measure success. Keep it simple.",
+    checklist: [
+      "Confirm deal structure with your director before writing anything",
+      "Draft a one-page proposal: what each side does, how money flows, how success is measured",
+      "Include a simple timeline — when would this go live?",
+      "Define what 'success' looks like at 30, 60, and 90 days",
+      "Send and set a follow-up if no response within one week"
+    ],
+    watchout: "A complicated first proposal kills deals. If you're writing more than a page, you're over-engineering it. The goal is a handshake on the idea — detailed terms come later.",
+  },
+  {
+    id: 6, phase: "close",
+    title: "Negotiation", titleEm: "and legal",
+    owner: "Relay legal", ownerNote: "internal lead",
+    goal: "Finalize commercial terms and get legal sign-off from both sides.",
+    how: "Commercial terms get refined — payout structure, attribution tracking, exclusivity, termination. Then legal reviews. Your job: stay responsive and keep notes on verbal agreements.",
+    checklist: [
+      "Document every verbal agreement from negotiation calls — don't rely on memory",
+      "Track open items in a shared doc or spreadsheet",
+      "Flag anything that's been verbally agreed but not yet written to your director",
+      "Follow up with legal if the review is taking more than two weeks with no update",
+      "Confirm both sides have signed before announcing anything"
+    ],
+    watchout: "This stage is largely outside your control — but it will stall if nobody nudges it. Your job is to be the person who notices when something is stuck and flags it, not to drive the legal process.",
+  },
+  {
+    id: 7, phase: "launch",
+    title: "Technical setup", titleEm: "and launch",
+    owner: "Both sides", ownerNote: "collaborative",
+    goal: "Test end-to-end before going live. Own the launch communication.",
+    how: "Referral: tracking link + dedicated landing page. Integration: engineers on both sides verify the data flow. Someone needs to own the joint launch announcement.",
+    checklist: [
+      "Confirm what 'live' means technically — tracking link, API, or both",
+      "Test the full referral or integration flow end-to-end before launch",
+      "Draft a joint launch announcement (email, blog post, or newsletter mention)",
+      "Agree on timing for the announcement with both sides",
+      "Set up a way to monitor performance from day one (referral clicks, conversions, API calls)"
+    ],
+    watchout: "Going live without a launch announcement is a wasted opportunity. Even a short mention in both companies' newsletters can drive meaningful volume at the start.",
+  },
+  {
+    id: 8, phase: "launch",
+    title: "Active", titleEm: "management",
+    owner: "You", ownerNote: "ongoing owner",
+    goal: "Keep the partnership alive and performing. Going live is not the finish line.",
+    how: "Schedule quarterly check-ins. Review referral conversion data together. Make sure both sides are actively promoting the partnership. Replace what isn't working.",
+    checklist: [
+      "Set up a monthly or quarterly check-in cadence with the partner contact",
+      "Build a simple dashboard or spreadsheet tracking referrals, conversions, and revenue",
+      "Share performance data with the partner proactively — don't wait for them to ask",
+      "Review the marketing materials on both sides every quarter — are they still live?",
+      "Flag any underperformance to your director early, with a hypothesis for why"
+    ],
+    watchout: "Most partnerships quietly die here. The deal gets signed, both sides get busy, and nobody tends it. If three months pass with no referrals and no check-in, the partnership is functionally dead.",
+  },
+];
+
+let activeStage = 1;
+let activePhaseFilter = "all";
+const checkedItems = {};
+
+function filteredStages() {
+  return activePhaseFilter === "all" ? stages : stages.filter(s => s.phase === activePhaseFilter);
+}
+
+function renderSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const phaseOrder = ["prospect","qualify","close","launch"];
+  const visible = filteredStages();
+  const visibleIds = new Set(visible.map(s => s.id));
+
+  let html = '';
+  phaseOrder.forEach(ph => {
+    const phStages = stages.filter(s => s.phase === ph && visibleIds.has(s.id));
+    if (!phStages.length) return;
+    const p = phases[ph];
+    html += `<div class="phase-group">
+      <div class="phase-label">${p.label}</div>
+      ${phStages.map(s => `
+        <button class="stage-btn ${activeStage===s.id?'active':''}" onclick="selectStage(${s.id})">
+          <span class="stage-dot" style="background:${p.color}"></span>
+          <span>${s.title} ${s.titleEm}</span>
+          <span class="stage-num-small">${s.id}</span>
+        </button>
+      `).join('')}
+    </div>`;
+  });
+  sidebar.innerHTML = html;
+}
+
+function renderPanes() {
+  const panes = document.getElementById('panes');
+  const visible = filteredStages();
+  const visibleIds = new Set(visible.map(s => s.id));
+
+  panes.innerHTML = stages.map(s => {
+    if (!visibleIds.has(s.id)) return '';
+    const p = phases[s.phase];
+    const checked = checkedItems[s.id] || {};
+
+    const prevStage = stages.find(st => st.id === s.id - 1);
+    const nextStage = stages.find(st => st.id === s.id + 1);
+
+    return `<div class="detail-pane ${activeStage===s.id?'active':''}" id="pane-${s.id}">
+      <span class="detail-phase-tag" style="background:${p.bg};color:${p.color}">${p.label}</span>
+      <h2 class="detail-title">${s.title} <em>${s.titleEm}</em></h2>
+      <div class="owner-row">
+        <span class="owner-badge">${s.owner}</span>
+        <span>${s.ownerNote}</span>
+        <span style="margin-left:auto;font-family:'DM Mono',monospace;font-size:11px;color:var(--ink-4)">Stage ${s.id} of 8</span>
+      </div>
+
+      <div class="cards-grid">
+        <div class="card">
+          <div class="card-label">Goal</div>
+          <div class="card-text">${s.goal}</div>
+        </div>
+        <div class="card">
+          <div class="card-label">How</div>
+          <div class="card-text">${s.how}</div>
+        </div>
+      </div>
+
+      <div class="watchout-card" style="background:${p.bg};border-color:${p.color}22">
+        <div class="card-label" style="color:${p.color}">Watch out</div>
+        <div class="card-text" style="color:${p.color.replace(')',',0.85)').replace('rgb','rgba')}">${s.watchout}</div>
+      </div>
+
+      <div class="checklist">
+        <div class="checklist-label">Stage checklist</div>
+        ${s.checklist.map((item, i) => `
+          <div class="check-item">
+            <div class="check-box ${checked[i]?'checked':''}" onclick="toggleCheck(${s.id},${i},this)"></div>
+            <span class="check-text ${checked[i]?'checked-text':''}">${item}</span>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="nav-row">
+        <button class="nav-btn" onclick="selectStage(${s.id-1})" ${!prevStage?'disabled':''}>← ${prevStage?prevStage.titleEm:'Previous'}</button>
+        <button class="nav-btn primary" onclick="selectStage(${s.id+1})" ${!nextStage?'disabled':''}>Next: ${nextStage?nextStage.titleEm:'done'} →</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function selectStage(id) {
+  const s = stages.find(st => st.id === id);
+  if (!s) return;
+
+  const visible = filteredStages();
+  if (!visible.find(st => st.id === id)) {
+    activePhaseFilter = "all";
+    document.querySelectorAll('.phase-tab').forEach(b => b.classList.remove('active'));
+    document.querySelector('.phase-tab[data-phase="all"]').classList.add('active');
+  }
+
+  activeStage = id;
+  document.querySelectorAll('.detail-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.stage-btn').forEach(b => b.classList.remove('active'));
+  const pane = document.getElementById(`pane-${id}`);
+  if (pane) pane.classList.add('active');
+  renderSidebar();
+}
+
+function toggleCheck(stageId, itemIdx, el) {
+  if (!checkedItems[stageId]) checkedItems[stageId] = {};
+  checkedItems[stageId][itemIdx] = !checkedItems[stageId][itemIdx];
+  el.classList.toggle('checked', checkedItems[stageId][itemIdx]);
+  const textEl = el.nextElementSibling;
+  textEl.classList.toggle('checked-text', checkedItems[stageId][itemIdx]);
+}
+
+document.getElementById('phase-tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.phase-tab');
+  if (!btn) return;
+  activePhaseFilter = btn.dataset.phase;
+  document.querySelectorAll('.phase-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  const visible = filteredStages();
+  if (!visible.find(s => s.id === activeStage)) {
+    activeStage = visible[0]?.id || 1;
+  }
+  renderSidebar();
+  renderPanes();
+});
+
+renderSidebar();
+renderPanes();
+</script>
+</body>
+</html>

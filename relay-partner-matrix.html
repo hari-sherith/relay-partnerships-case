@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relay — Partner Prioritization Matrix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a18;
+    --ink-2: #4a4a46;
+    --ink-3: #8a8a84;
+    --ink-4: #c4c4be;
+    --paper: #f7f6f2;
+    --paper-2: #eeede8;
+    --paper-3: #e4e3dc;
+    --accent: #1a6e4a;
+    --accent-light: #e2f0ea;
+    --accent-2: #1a4e8a;
+    --accent-2-light: #e2ecf6;
+    --warn: #8a5a1a;
+    --warn-light: #f6eee2;
+    --border: rgba(26,26,24,0.1);
+    --border-2: rgba(26,26,24,0.18);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  header {
+    padding: 40px 48px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .header-left h1 {
+    font-family: 'Instrument Serif', serif;
+    font-size: 28px;
+    font-weight: 400;
+    letter-spacing: -0.3px;
+    line-height: 1.1;
+    margin-bottom: 4px;
+  }
+
+  .header-left h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .header-left p {
+    font-size: 13px;
+    color: var(--ink-3);
+    font-weight: 300;
+  }
+
+  .header-right {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .filter-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 400;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border-2);
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.01em;
+  }
+
+  .filter-btn:hover { background: var(--paper-2); }
+
+  .filter-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  .main { padding: 0 48px 48px; }
+
+  .tier-section { margin-top: 36px; }
+
+  .tier-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tier-pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 3px;
+    letter-spacing: 0.05em;
+  }
+
+  .tier-1 .tier-pill { background: var(--accent-light); color: var(--accent); }
+  .tier-2 .tier-pill { background: var(--accent-2-light); color: var(--accent-2); }
+  .tier-3 .tier-pill { background: var(--paper-3); color: var(--ink-3); }
+
+  .tier-heading span {
+    font-size: 13px;
+    color: var(--ink-3);
+    font-weight: 300;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding: 8px 12px;
+    text-align: left;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  thead th:first-child { border-radius: 6px 0 0 6px; }
+  thead th:last-child { border-radius: 0 6px 6px 0; }
+  thead th:hover { color: var(--ink); }
+
+  .sort-ind { opacity: 0.4; margin-left: 3px; font-size: 9px; }
+  thead th.sorted .sort-ind { opacity: 1; color: var(--ink); }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+
+  tbody tr:hover { background: var(--paper-2); }
+  tbody tr:last-child { border-bottom: none; }
+
+  td { padding: 12px 12px; vertical-align: middle; }
+
+  .partner-name {
+    font-weight: 500;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .vertical-tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    white-space: nowrap;
+    font-weight: 400;
+    margin-top: 2px;
+  }
+
+  .v-home { background: var(--accent-light); color: var(--accent); }
+  .v-rei { background: var(--accent-2-light); color: var(--accent-2); }
+  .v-ecom { background: var(--warn-light); color: var(--warn); }
+  .v-agency { background: var(--paper-3); color: var(--ink-2); }
+
+  .score-cell { white-space: nowrap; min-width: 80px; }
+
+  .bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 4px;
+    background: var(--paper-3);
+    border-radius: 2px;
+    overflow: hidden;
+    min-width: 40px;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+  }
+
+  .bar-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-3);
+    min-width: 14px;
+    text-align: right;
+  }
+
+  .total-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .total-denom {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-4);
+  }
+
+  .t1-total { color: var(--accent); }
+  .t2-total { color: var(--accent-2); }
+  .t3-total { color: var(--ink-3); }
+
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 20px 48px;
+    border-top: 1px solid var(--border);
+    margin-top: 12px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .legend-bar {
+    width: 24px;
+    height: 4px;
+    border-radius: 2px;
+  }
+
+  .note {
+    font-size: 11px;
+    color: var(--ink-4);
+    margin-left: auto;
+    font-weight: 300;
+  }
+
+  @media (max-width: 700px) {
+    header, .main, .legend { padding-left: 20px; padding-right: 20px; }
+    header { flex-direction: column; align-items: flex-start; }
+    .score-cell { min-width: 60px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>Partner <em>prioritization</em> matrix</h1>
+    <p>Relay — Spring 2026 · Scored on ICP overlap, intent, reach, activation ease, and strategic fit</p>
+  </div>
+  <div class="header-right" id="filters">
+    <button class="filter-btn active" data-v="all">All verticals</button>
+    <button class="filter-btn" data-v="Home Services">Home services</button>
+    <button class="filter-btn" data-v="Real Estate Investing">Real estate</button>
+    <button class="filter-btn" data-v="Ecommerce">Ecommerce</button>
+    <button class="filter-btn" data-v="Marketing Agencies">Agencies</button>
+  </div>
+</header>
+
+<div class="main" id="main"></div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-bar" style="background:#1a6e4a"></div>ICP overlap</div>
+  <div class="legend-item"><div class="legend-bar" style="background:#1a4e8a"></div>Intent</div>
+  <div class="legend-item"><div class="legend-bar" style="background:#8a5a1a"></div>Reach</div>
+  <div class="legend-item"><div class="legend-bar" style="background:#6a3a8a"></div>Activation ease</div>
+  <div class="legend-item"><div class="legend-bar" style="background:#2a7a7a"></div>Strategic fit</div>
+  <span class="note">Each dimension scored 1–5 · QBO, Xero, Gusto already integrated</span>
+</div>
+
+<script>
+const partners = [
+  { name:"Jobber",          vertical:"Home Services",         icp:5,intent:5,reach:4,ease:4,fit:5 },
+  { name:"Housecall Pro",   vertical:"Home Services",         icp:5,intent:5,reach:4,ease:4,fit:4 },
+  { name:"ServiceTitan",    vertical:"Home Services",         icp:4,intent:4,reach:5,ease:2,fit:4 },
+  { name:"Podium",          vertical:"Home Services",         icp:4,intent:3,reach:4,ease:3,fit:3 },
+  { name:"Stessa",          vertical:"Real Estate Investing", icp:5,intent:5,reach:4,ease:5,fit:5 },
+  { name:"Buildium",        vertical:"Real Estate Investing", icp:4,intent:4,reach:4,ease:3,fit:4 },
+  { name:"Yardi Breeze",    vertical:"Real Estate Investing", icp:4,intent:4,reach:3,ease:3,fit:4 },
+  { name:"PropStream",      vertical:"Real Estate Investing", icp:3,intent:3,reach:3,ease:3,fit:3 },
+  { name:"Mashvisor",       vertical:"Real Estate Investing", icp:3,intent:3,reach:2,ease:3,fit:2 },
+  { name:"Shopify",         vertical:"Ecommerce",             icp:4,intent:4,reach:5,ease:2,fit:4 },
+  { name:"WooCommerce",     vertical:"Ecommerce",             icp:4,intent:4,reach:4,ease:3,fit:3 },
+  { name:"ShipStation",     vertical:"Ecommerce",             icp:4,intent:4,reach:3,ease:4,fit:4 },
+  { name:"Square Online",   vertical:"Ecommerce",             icp:3,intent:4,reach:4,ease:3,fit:3 },
+  { name:"BigCommerce",     vertical:"Ecommerce",             icp:4,intent:4,reach:3,ease:3,fit:3 },
+  { name:"Klaviyo",         vertical:"Ecommerce",             icp:3,intent:2,reach:4,ease:3,fit:2 },
+  { name:"Gorgias",         vertical:"Ecommerce",             icp:3,intent:2,reach:3,ease:4,fit:2 },
+  { name:"GoHighLevel",     vertical:"Marketing Agencies",    icp:3,intent:2,reach:4,ease:3,fit:2 },
+  { name:"HubSpot",         vertical:"Marketing Agencies",    icp:2,intent:2,reach:5,ease:2,fit:2 },
+  { name:"Asana",           vertical:"Marketing Agencies",    icp:2,intent:1,reach:5,ease:3,fit:1 },
+  { name:"ClickUp",         vertical:"Marketing Agencies",    icp:2,intent:1,reach:4,ease:3,fit:1 },
+  { name:"Mailchimp",       vertical:"Marketing Agencies",    icp:2,intent:1,reach:4,ease:3,fit:1 },
+  { name:"ActiveCampaign",  vertical:"Marketing Agencies",    icp:2,intent:2,reach:3,ease:3,fit:2 },
+  { name:"CoSchedule",      vertical:"Marketing Agencies",    icp:2,intent:1,reach:2,ease:3,fit:1 },
+];
+
+partners.forEach(p => {
+  p.total = p.icp + p.intent + p.reach + p.ease + p.fit;
+  p.tier = p.total >= 22 ? 1 : p.total >= 17 ? 2 : 3;
+});
+
+const vClass = {
+  "Home Services":"v-home",
+  "Real Estate Investing":"v-rei",
+  "Ecommerce":"v-ecom",
+  "Marketing Agencies":"v-agency"
+};
+const vShort = {
+  "Home Services":"Home services",
+  "Real Estate Investing":"Real estate",
+  "Ecommerce":"Ecommerce",
+  "Marketing Agencies":"Agency"
+};
+const barColors = {icp:"#1a6e4a",intent:"#1a4e8a",reach:"#8a5a1a",ease:"#6a3a8a",fit:"#2a7a7a"};
+const tierLabels = {1:"Tier 1 — start here",2:"Tier 2 — next wave",3:"Tier 3 — longer term"};
+const tierDesc = {1:"High ICP overlap, clear banking intent, achievable deal",2:"Strong fit but longer timeline or lower tractability",3:"Worth monitoring; ecosystem or fit gaps"};
+
+let currentFilter = "all";
+let sortCol = "total";
+let sortAsc = false;
+
+function bar(val, col) {
+  return `<div class="bar-wrap"><div class="bar-track"><div class="bar-fill" style="width:${val*20}%;background:${barColors[col]}"></div></div><span class="bar-num">${val}</span></div>`;
+}
+
+function render() {
+  let data = currentFilter === "all" ? [...partners] : partners.filter(p => p.vertical === currentFilter);
+  data.sort((a,b) => {
+    let av = a[sortCol], bv = b[sortCol];
+    if (typeof av === 'string') return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+    return sortAsc ? av - bv : bv - av;
+  });
+
+  const tiers = [1,2,3].filter(t => data.some(p => p.tier === t));
+  const main = document.getElementById('main');
+
+  const cols = [
+    {key:'name',label:'Partner'},
+    {key:'vertical',label:'Vertical'},
+    {key:'icp',label:'ICP overlap'},
+    {key:'intent',label:'Intent'},
+    {key:'reach',label:'Reach'},
+    {key:'ease',label:'Activation'},
+    {key:'fit',label:'Strat. fit'},
+    {key:'total',label:'Total'},
+  ];
+
+  const thead = `<thead><tr>${cols.map(c=>`<th data-col="${c.key}" class="${sortCol===c.key?'sorted':''}">${c.label}<span class="sort-ind">${sortCol===c.key?(sortAsc?'↑':'↓'):'↕'}</span></th>`).join('')}</tr></thead>`;
+
+  let html = '';
+  tiers.forEach(t => {
+    const rows = data.filter(p => p.tier === t);
+    const totalClass = t===1?'t1-total':t===2?'t2-total':'t3-total';
+    html += `<div class="tier-section tier-${t}">
+      <div class="tier-heading">
+        <span class="tier-pill">T${t}</span>
+        <span>${tierLabels[t]}</span>
+        <span style="color:var(--ink-4);font-size:12px;margin-left:4px">— ${tierDesc[t]}</span>
+      </div>
+      <table>
+        ${thead}
+        <tbody>
+          ${rows.map(p=>`<tr>
+            <td><div class="partner-name">${p.name}</div></td>
+            <td><span class="vertical-tag ${vClass[p.vertical]}">${vShort[p.vertical]}</span></td>
+            <td class="score-cell">${bar(p.icp,'icp')}</td>
+            <td class="score-cell">${bar(p.intent,'intent')}</td>
+            <td class="score-cell">${bar(p.reach,'reach')}</td>
+            <td class="score-cell">${bar(p.ease,'ease')}</td>
+            <td class="score-cell">${bar(p.fit,'fit')}</td>
+            <td><span class="total-num ${totalClass}">${p.total}</span><span class="total-denom">/25</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+  });
+
+  main.innerHTML = html;
+
+  main.querySelectorAll('th[data-col]').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (sortCol === col) { sortAsc = !sortAsc; } else { sortCol = col; sortAsc = false; }
+      render();
+    });
+  });
+}
+
+document.getElementById('filters').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  currentFilter = btn.dataset.v;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
